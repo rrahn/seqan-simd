@@ -22,7 +22,6 @@ defaults:
 
 env:
   CMAKE_GENERATOR: Ninja
-  CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
 
 jobs:
   lint:
@@ -58,16 +57,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Pinned to rrahn/actions until the fix for the apt.llvm.org sources is merged upstream (seqan/actions
+      # adds llvm-toolchain-noble-15/-16, which apt.llvm.org no longer serves, breaking `apt-get update`).
       - name: Install compiler
-        run: |
-          sudo apt-get install -y --no-install-recommends ninja-build
-          .github/scripts/install_compiler.sh ${{ matrix.compiler }}
-
-      - name: Cache CPM packages
-        uses: actions/cache@v4
+        uses: rrahn/actions/setup-compiler@fix/apt-llvm-sources
         with:
-          path: ${{ env.CPM_SOURCE_CACHE }}
-          key: cpm-${{ hashFiles('cmake/package-lock.cmake') }}
+          compiler: ${{ matrix.compiler }}
+
+      - name: Install tools
+        run: |
+          install ninja-build
+          if [[ "${{ matrix.compiler }}" == clang-* ]]; then
+            echo "CXXFLAGS=-stdlib=libc++" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Setup cache
+        uses: seqan/actions/setup-actions-cache@main
 
       - name: Configure
         run: |
@@ -94,9 +99,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install compiler
-        run: |
-          sudo apt-get install -y --no-install-recommends ninja-build
-          .github/scripts/install_compiler.sh gcc-14
+        uses: rrahn/actions/setup-compiler@fix/apt-llvm-sources
+        with:
+          compiler: gcc-14
+
+      - name: Install tools
+        run: install ninja-build
+
+      - name: Setup cache
+        uses: seqan/actions/setup-actions-cache@main
 
       - name: Install seqan-simd
         if: matrix.mode == 'FIND_PACKAGE'
@@ -109,7 +120,7 @@ jobs:
           cmake -S test/consumer -B build-consumer -DCMAKE_BUILD_TYPE=Release \
                 -DSEQAN_SIMD_CONSUMER_MODE=${{ matrix.mode }} -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/install"
 
-      - name: Build and run consumer
+      - name: Build and test consumer
         run: |
           cmake --build build-consumer
           ctest --test-dir build-consumer --output-on-failure --no-tests=error

@@ -52,7 +52,10 @@ ctest --test-dir build --output-on-failure
 
 Tests are built by default when seqan-simd is the top-level project (`SEQAN_SIMD_BUILD_TESTS`). GoogleTest is fetched
 via CPM; set `CPM_SOURCE_CACHE` to share downloads between build directories.
-[`test/consumer`](test/consumer) is an external project that checks consumption via CPM and via `find_package`.
+[`test/header`](test/header) compiles every header on its own, twice, to check that it is self-contained, has an
+include guard, has no cyclic includes, includes `platform.hpp` and defines nothing that breaks linking (taken over
+from SeqAn3). [`test/consumer`](test/consumer) is an external project that checks consumption via CPM and via
+`find_package`.
 
 Code is formatted with clang-format 21 and cmake-format, using the configurations taken over from SeqAn3:
 

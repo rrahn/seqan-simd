@@ -11,6 +11,8 @@
 
 #include <type_traits>
 
+#include <seqan/simd/platform.hpp>
+
 namespace seqan::simd::detail
 {
 

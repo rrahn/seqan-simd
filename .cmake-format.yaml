@@ -38,6 +38,14 @@ parse:
       pargs: 1
       kwargs:
         SOURCES: '+'
+    seqan_simd_header_test:
+      pargs: 1
+      flags:
+        - PLATFORM_CHECK
+        - BUILD_ONLY
+      kwargs:
+        BASE_DIR: 1
+        COMPILE_OPTIONS: '*'
     cpmaddpackage:
       pargs:
         nargs: '*'
