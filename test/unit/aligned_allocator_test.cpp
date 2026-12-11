@@ -8,6 +8,7 @@
 #include <deque>
 #include <list>
 #include <map>
+#include <memory>
 #include <vector>
 
 #include <seqan/simd/aligned_allocator.hpp>
@@ -145,6 +146,39 @@ TEST(aligned_allocator, memory_alignment_with_large_alignment_type)
     EXPECT_EQ(begin + 10, end);
 
     alloc.deallocate(begin, size);
+}
+
+TEST(aligned_allocator, over_aligned_value_type_with_default_alignment)
+{
+    size_t size = 10;
+    seqan::simd::aligned_allocator<large_alignment> alloc{};
+
+    large_alignment * begin = alloc.allocate(size);
+
+    EXPECT_EQ(memory_alignment(begin, alignof(large_alignment)), 0u);
+
+    alloc.deallocate(begin, size);
+}
+
+TEST(aligned_allocator, rebind_round_trip)
+{
+    using alloc_t = seqan::simd::aligned_allocator<int32_t, 16>;
+    using rebound_t = std::allocator_traits<alloc_t>::rebind_alloc<large_alignment>;
+
+    EXPECT_TRUE((std::is_same_v<std::allocator_traits<rebound_t>::rebind_alloc<int32_t>, alloc_t>));
+    EXPECT_TRUE(alloc_t{} == rebound_t{});
+}
+
+TEST(aligned_allocator, const_comparison)
+{
+    seqan::simd::aligned_allocator<int32_t, 16> const a{};
+    seqan::simd::aligned_allocator<int64_t, 16> const b{};
+    seqan::simd::aligned_allocator<int32_t, 32> const c{};
+
+    EXPECT_TRUE(a == b);
+    EXPECT_FALSE(a != b);
+    EXPECT_FALSE(a == c);
+    EXPECT_TRUE(a != c);
 }
 
 TEST(aligned_allocator, in_vector)

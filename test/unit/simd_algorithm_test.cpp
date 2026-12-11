@@ -161,6 +161,16 @@ TYPED_TEST(simd_algorithm_extract, extract_eighth)
     }
 }
 
+TEST(simd_algorithm, extract_from_shorter_vector_returns_source)
+{
+    using int8x1_t = seqan::simd::simd_type_t<int8_t, 1>;
+    int8x1_t vec{7};
+
+    EXPECT_EQ(seqan::simd::detail::extract_half<1>(vec)[0], 7);
+    EXPECT_EQ(seqan::simd::detail::extract_quarter<3>(vec)[0], 7);
+    EXPECT_EQ(seqan::simd::detail::extract_eighth<7>(vec)[0], 7);
+}
+
 //-----------------------------------------------------------------------------
 // Algorithm upcast
 //-----------------------------------------------------------------------------
@@ -242,4 +252,16 @@ TYPED_TEST(simd_algorithm_upcast, unsigned)
             for (size_t i = 0; i < seqan::simd::simd_traits<target_simd_t>::length; ++i)
                 EXPECT_EQ(t[i], static_cast<target_type>(static_cast<TypeParam>(-10)));
         });
+}
+
+TEST(simd_algorithm, upcast_into_narrower_vector)
+{
+    using int8x16_t = seqan::simd::simd_type_t<int8_t, 16>;
+    using int16x4_t = seqan::simd::simd_type_t<int16_t, 4>;
+
+    int8x16_t src = seqan::simd::iota<int8x16_t>(-2);
+    int16x4_t dst = seqan::simd::upcast<int16x4_t>(src);
+
+    for (size_t i = 0; i < 4; ++i)
+        EXPECT_EQ(dst[i], static_cast<int16_t>(i) - 2);
 }

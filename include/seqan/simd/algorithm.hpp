@@ -57,13 +57,21 @@ constexpr simd_t iota_impl(scalar_t const offset, std::integer_sequence<scalar_t
 template <size_t divisor, simd_concept simd_t>
 constexpr simd_t extract_impl(simd_t const & src, uint8_t const mask)
 {
-    simd_t dst{};
-    constexpr size_t chunk = simd_traits<simd_t>::length / divisor;
-    size_t offset = chunk * mask;
-    for (size_t i = 0; i < chunk; ++i)
-        dst[i] = src[i + offset];
+    if constexpr (simd_traits<simd_t>::length < divisor) // Fewer elements than chunks: return the unchanged source.
+    {
+        (void)mask;
+        return src;
+    }
+    else
+    {
+        simd_t dst{};
+        constexpr size_t chunk = simd_traits<simd_t>::length / divisor;
+        size_t offset = chunk * mask;
+        for (size_t i = 0; i < chunk; ++i)
+            dst[i] = src[i + offset];
 
-    return dst;
+        return dst;
+    }
 }
 
 /*!\brief Upcasts the given vector into the target vector using signed extension of packed values.
@@ -465,6 +473,7 @@ constexpr target_simd_t upcast(source_simd_t const & src)
 template <simd::simd_concept target_simd_t, simd::simd_concept source_simd_t>
     requires detail::is_builtin_simd_v<target_simd_t> && detail::is_builtin_simd_v<source_simd_t>
           && detail::is_native_builtin_simd_v<source_simd_t>
+          && (simd_traits<target_simd_t>::max_length == simd_traits<source_simd_t>::max_length)
 constexpr target_simd_t upcast(source_simd_t const & src)
 {
     static_assert(
