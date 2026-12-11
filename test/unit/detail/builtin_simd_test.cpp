@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <iostream>
 #include <type_traits>
 
@@ -125,6 +126,21 @@ TEST(builtin_simd, is_builtin_simd)
     EXPECT_TRUE(seqan::simd::detail::is_builtin_simd<uint16x16_t>::value);
     EXPECT_TRUE(seqan::simd::detail::is_builtin_simd<uint32x8_t>::value);
     EXPECT_TRUE(seqan::simd::detail::is_builtin_simd<uint64x4_t>::value);
+}
+
+TEST(builtin_simd, non_arithmetic_subscript_types)
+{
+    EXPECT_FALSE((seqan::simd::detail::is_builtin_simd_v<std::array<void *, 2>>));
+    EXPECT_FALSE((seqan::simd::simd_concept<std::array<void *, 2>>));
+}
+
+TEST(builtin_simd, is_native_builtin_simd)
+{
+    EXPECT_FALSE(seqan::simd::detail::is_native_builtin_simd_v<int>);
+    EXPECT_FALSE((seqan::simd::detail::is_native_builtin_simd_v<std::array<int32_t, 4>>));
+    EXPECT_FALSE((seqan::simd::detail::is_native_builtin_simd_v<std::array<int32_t, 16>>));
+    EXPECT_EQ(seqan::simd::detail::is_native_builtin_simd_v<int32x4_t>,
+              seqan::simd::detail::default_simd_max_length<seqan::simd::detail::builtin_simd> != 0);
 }
 
 TEST(builtin_simd, simd_traits)
