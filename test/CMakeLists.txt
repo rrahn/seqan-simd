@@ -25,3 +25,4 @@ target_include_directories (seqan_simd_test INTERFACE "${CMAKE_CURRENT_SOURCE_DI
 target_compile_options (seqan_simd_test INTERFACE -Wall -Wextra -Werror -pedantic)
 
 add_subdirectory (unit)
+add_subdirectory (header)
