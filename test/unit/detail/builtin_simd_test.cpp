@@ -132,6 +132,8 @@ TEST(builtin_simd, non_arithmetic_subscript_types)
 {
     EXPECT_FALSE((seqan::simd::detail::is_builtin_simd_v<std::array<void *, 2>>));
     EXPECT_FALSE((seqan::simd::simd_concept<std::array<void *, 2>>));
+    EXPECT_FALSE((seqan::simd::detail::is_builtin_simd_v<std::array<bool, 2>>));
+    EXPECT_FALSE((seqan::simd::simd_concept<std::array<bool, 2>>));
 }
 
 TEST(builtin_simd, is_native_builtin_simd)
