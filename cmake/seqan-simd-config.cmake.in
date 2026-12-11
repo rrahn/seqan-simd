@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 René Rahn
+# SPDX-License-Identifier: BSD-3-Clause
+
+@PACKAGE_INIT@
+
+include ("${CMAKE_CURRENT_LIST_DIR}/seqan-simd-targets.cmake")
+
+check_required_components (seqan-simd)
