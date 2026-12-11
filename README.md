@@ -36,6 +36,12 @@ find_package (seqan-simd 0.1 REQUIRED CONFIG)
 target_link_libraries (my_target PRIVATE seqan::simd)
 ```
 
+## Backends
+
+The vector type behind `seqan::simd::simd_type_t` comes from a pluggable backend. The default uses the GCC/Clang
+vector extensions; `seqan::simd::scalar_backend` is a portable reference backend. See
+[docs/backends.md](docs/backends.md) for what a backend must provide.
+
 ## Development
 
 ```sh

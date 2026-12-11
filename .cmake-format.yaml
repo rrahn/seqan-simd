@@ -33,6 +33,11 @@ parse:
       kwargs:
         SOURCES: '+'
         COMPILE_OPTIONS: '*'
+        TEST_SUFFIX: 1
+    seqan_simd_add_isa_test:
+      pargs: 1
+      kwargs:
+        SOURCES: '+'
     seqan_simd_header_test:
       pargs: 1
       flags:
