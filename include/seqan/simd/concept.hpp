@@ -10,6 +10,7 @@
 #pragma once
 
 #include <concepts>
+#include <cstddef>
 #include <type_traits>
 
 #include <seqan/simd/simd_traits.hpp>
@@ -95,11 +96,46 @@ concept simd_concept = !std::is_pointer_v<std::decay_t<simd_t>> && detail::simd_
  */
 //!\cond
 template <typename t>
-concept simd_index = simd::simd_concept<t> &&
-    requires ()
-{
+concept simd_index = simd::simd_concept<t> && requires () {
     requires std::integral<typename simd_traits<std::remove_reference_t<t>>::scalar_type>;
 };
+//!\endcond
+
+/*!\interface seqan::simd::simd_backend <>
+ * \brief A SIMD backend that provides a vector of `length` values of type `scalar_t`.
+ * \ingroup utility_simd
+ * \tparam backend_t The backend, a class template `backend_t<scalar_t, length>`.
+ * \tparam scalar_t  The scalar type of the vector.
+ * \tparam length    The number of packed values of the vector.
+ *
+ * \details
+ *
+ * A backend is selected via the last template argument of seqan::simd::simd_type, e.g.
+ * `seqan::simd::simd_type_t<int16_t, 8, seqan::simd::scalar_backend>`. It models this concept if
+ *
+ *  * `backend_t<scalar_t, length>::type` names the vector type,
+ *  * the vector type models seqan::simd::simd_concept, i.e. seqan::simd::simd_traits is specialised for it,
+ *    with `scalar_type` being `scalar_t` and `length` being `length`,
+ *  * the vector type is std::semiregular, value-initialisation (`type{}`) yields all zeros, it can be
+ *    brace-initialised from up to `length` scalars and `operator[]` returns an assignable reference.
+ *    The generic algorithms in `<seqan/simd/algorithm.hpp>` rely only on these operations.
+ *
+ * Optionally, a backend specialises seqan::simd::detail::default_simd_max_length with the number of bytes of its
+ * natural vector width. seqan::simd::detail::default_simd_length then gives the default length for a scalar type.
+ *
+ * See `docs/backends.md` for how to add a backend.
+ */
+//!\cond
+template <template <typename, size_t> typename backend_t, typename scalar_t, size_t length>
+concept simd_backend =
+    requires { typename backend_t<scalar_t, length>::type; } && simd_concept<typename backend_t<scalar_t, length>::type>
+    && std::semiregular<typename backend_t<scalar_t, length>::type>
+    && std::same_as<typename simd_traits<typename backend_t<scalar_t, length>::type>::scalar_type, scalar_t>
+    && (simd_traits<typename backend_t<scalar_t, length>::type>::length == length)
+    && requires (typename backend_t<scalar_t, length>::type vector, scalar_t scalar) {
+           { typename backend_t<scalar_t, length>::type{scalar} };
+           { vector[0] = scalar };
+       };
 //!\endcond
 
 } // namespace seqan::simd

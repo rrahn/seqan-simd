@@ -9,12 +9,13 @@
 
 #include <seqan/simd/algorithm.hpp>
 #include <seqan/simd/simd.hpp>
+#include <seqan/simd/test/backend.hpp>
 #include <seqan/simd/test/simd_utility.hpp>
 #include <seqan/simd/test/type_list.hpp>
 
 TEST(simd_algorithm, fill)
 {
-    using simd_type = seqan::simd::simd_type_t<int16_t, 8>;
+    using simd_type = seqan::simd::test::simd_type_t<int16_t, 8>;
 
     simd_type expect{};
     for (size_t i = 0; i < seqan::simd::simd_traits<simd_type>::length; ++i)
@@ -26,7 +27,7 @@ TEST(simd_algorithm, fill)
 
 TEST(simd_algorithm, iota)
 {
-    using simd_type = seqan::simd::simd_type_t<int16_t, 8>;
+    using simd_type = seqan::simd::test::simd_type_t<int16_t, 8>;
 
     simd_type expect{};
     for (size_t i = 0; i < seqan::simd::simd_traits<simd_type>::length; ++i)
@@ -38,7 +39,7 @@ TEST(simd_algorithm, iota)
 
 TEST(simd_algorithm, transpose)
 {
-    using simd_t = seqan::simd::simd_type_t<uint8_t>;
+    using simd_t = seqan::simd::test::simd_type_t<uint8_t>;
 
     if constexpr (seqan::simd::simd_traits<simd_t>::length > 1)
     {
@@ -72,14 +73,14 @@ struct simd_algorithm_memory : ::testing::Test
     std::vector<scalar_t> memory;
 };
 
-using simd_memory_types = ::testing::Types<seqan::simd::simd_type_t<int8_t>,
-                                           seqan::simd::simd_type_t<uint8_t>,
-                                           seqan::simd::simd_type_t<int16_t>,
-                                           seqan::simd::simd_type_t<uint16_t>,
-                                           seqan::simd::simd_type_t<int32_t>,
-                                           seqan::simd::simd_type_t<uint32_t>,
-                                           seqan::simd::simd_type_t<int64_t>,
-                                           seqan::simd::simd_type_t<uint64_t>>;
+using simd_memory_types = ::testing::Types<seqan::simd::test::simd_type_t<int8_t>,
+                                           seqan::simd::test::simd_type_t<uint8_t>,
+                                           seqan::simd::test::simd_type_t<int16_t>,
+                                           seqan::simd::test::simd_type_t<uint16_t>,
+                                           seqan::simd::test::simd_type_t<int32_t>,
+                                           seqan::simd::test::simd_type_t<uint32_t>,
+                                           seqan::simd::test::simd_type_t<int64_t>,
+                                           seqan::simd::test::simd_type_t<uint64_t>>;
 
 TYPED_TEST_SUITE(simd_algorithm_memory, simd_memory_types, );
 
@@ -110,10 +111,10 @@ struct simd_algorithm_extract : ::testing::Test
     static constexpr size_t simd_length = seqan::simd::simd_traits<simd_t>::length;
 };
 
-using simd_extract_types = ::testing::Types<seqan::simd::simd_type_t<uint8_t>,
-                                            seqan::simd::simd_type_t<uint16_t>,
-                                            seqan::simd::simd_type_t<int32_t>,
-                                            seqan::simd::simd_type_t<int64_t>>;
+using simd_extract_types = ::testing::Types<seqan::simd::test::simd_type_t<uint8_t>,
+                                            seqan::simd::test::simd_type_t<uint16_t>,
+                                            seqan::simd::test::simd_type_t<int32_t>,
+                                            seqan::simd::test::simd_type_t<int64_t>>;
 TYPED_TEST_SUITE(simd_algorithm_extract, simd_extract_types, );
 
 TYPED_TEST(simd_algorithm_extract, extract_half)
@@ -211,8 +212,8 @@ TYPED_TEST(simd_algorithm_upcast, signed)
         [](auto type_id)
         {
             using target_type = typename decltype(type_id)::type;
-            using src_simd_t = seqan::simd::simd_type_t<TypeParam>;
-            using target_simd_t = seqan::simd::simd_type_t<target_type>;
+            using src_simd_t = seqan::simd::test::simd_type_t<TypeParam>;
+            using target_simd_t = seqan::simd::test::simd_type_t<target_type>;
 
             src_simd_t s = seqan::simd::fill<src_simd_t>(-10);
             target_simd_t t = seqan::simd::upcast<target_simd_t>(s);
@@ -231,8 +232,8 @@ TYPED_TEST(simd_algorithm_upcast, unsigned)
         [](auto type_id)
         {
             using target_type = typename decltype(type_id)::type;
-            using src_simd_t = seqan::simd::simd_type_t<TypeParam>;
-            using target_simd_t = seqan::simd::simd_type_t<target_type>;
+            using src_simd_t = seqan::simd::test::simd_type_t<TypeParam>;
+            using target_simd_t = seqan::simd::test::simd_type_t<target_type>;
 
             src_simd_t s = seqan::simd::fill<src_simd_t>(-10);
             target_simd_t t = seqan::simd::upcast<target_simd_t>(s);

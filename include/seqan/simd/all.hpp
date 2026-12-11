@@ -32,5 +32,6 @@
 
 #include <seqan/simd/algorithm.hpp>
 #include <seqan/simd/concept.hpp>
+#include <seqan/simd/scalar_backend.hpp>
 #include <seqan/simd/simd.hpp>
 #include <seqan/simd/simd_traits.hpp>
