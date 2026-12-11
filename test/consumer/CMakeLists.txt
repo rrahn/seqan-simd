@@ -12,12 +12,14 @@ set (SEQAN_SIMD_CONSUMER_MODE
      "CPM"
      CACHE STRING "How to obtain seqan-simd: CPM or FIND_PACKAGE.")
 set_property (CACHE SEQAN_SIMD_CONSUMER_MODE PROPERTY STRINGS CPM FIND_PACKAGE)
+set (SEQAN_SIMD_SOURCE_DIR
+     "${CMAKE_CURRENT_LIST_DIR}/../.."
+     CACHE PATH "The seqan-simd checkout, providing CPM, the package lock and, in CPM mode, seqan-simd itself.")
+
+include ("${SEQAN_SIMD_SOURCE_DIR}/cmake/CPM.cmake")
+include ("${SEQAN_SIMD_SOURCE_DIR}/cmake/package-lock.cmake")
 
 if (SEQAN_SIMD_CONSUMER_MODE STREQUAL "CPM")
-    set (SEQAN_SIMD_SOURCE_DIR
-         "${CMAKE_CURRENT_LIST_DIR}/../.."
-         CACHE PATH "The seqan-simd checkout to consume.")
-    include ("${SEQAN_SIMD_SOURCE_DIR}/cmake/CPM.cmake")
     CPMAddPackage (NAME seqan-simd SOURCE_DIR "${SEQAN_SIMD_SOURCE_DIR}")
 
     if (TARGET seqan_simd_test)
@@ -29,8 +31,11 @@ else ()
     message (FATAL_ERROR "Unknown SEQAN_SIMD_CONSUMER_MODE '${SEQAN_SIMD_CONSUMER_MODE}'.")
 endif ()
 
-add_executable (consumer main.cpp)
-target_link_libraries (consumer PRIVATE seqan::simd)
+CPMGetPackage (googletest)
 
+include (GoogleTest)
 enable_testing ()
-add_test (NAME consumer COMMAND consumer)
+
+add_executable (consumer_test consumer_test.cpp)
+target_link_libraries (consumer_test PRIVATE seqan::simd GTest::gtest_main)
+gtest_discover_tests (consumer_test DISCOVERY_MODE PRE_TEST)
