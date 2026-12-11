@@ -145,13 +145,13 @@ inline void transpose_matrix_avx512(std::array<simd_t, simd_traits<simd_t>::leng
     auto _mm512_unpacklo_epi128 = [](__m512i const & a, __m512i const & b)
     {
         constexpr std::array<uint64_t, 8> lo_mask{0, 1, 8, 9, 2, 3, 10, 11};
-        return _mm512_permutex2var_epi64(a, reinterpret_cast<__m512i const &>(*lo_mask.data()), b);
+        return _mm512_permutex2var_epi64(a, _mm512_loadu_si512(lo_mask.data()), b);
     };
 
     auto _mm521_unpackhi_epi128 = [](__m512i const & a, __m512i const & b)
     {
         constexpr std::array<uint64_t, 8> hi_mask{4, 5, 12, 13, 6, 7, 14, 15};
-        return _mm512_permutex2var_epi64(a, reinterpret_cast<__m512i const &>(*hi_mask.data()), b);
+        return _mm512_permutex2var_epi64(a, _mm512_loadu_si512(hi_mask.data()), b);
     };
 
     for (int i = 0; i < 32; ++i)
@@ -201,7 +201,16 @@ constexpr target_simd_t upcast_signed_avx512(source_simd_t const & src)
     if constexpr (simd_traits<source_simd_t>::length == 64) // cast from epi8 ...
     {
         if constexpr (simd_traits<target_simd_t>::length == 32) // to epi16
+        {
+#    if defined(__AVX512BW__)
             return reinterpret_cast<target_simd_t>(_mm512_cvtepi8_epi16(_mm512_castsi512_si256(tmp)));
+#    else // The byte-to-word conversion needs AVX512BW.
+            target_simd_t dst{};
+            for (size_t i = 0; i < simd_traits<target_simd_t>::length; ++i)
+                dst[i] = static_cast<typename simd_traits<target_simd_t>::scalar_type>(src[i]);
+            return dst;
+#    endif
+        }
         if constexpr (simd_traits<target_simd_t>::length == 16) // to epi32
             return reinterpret_cast<target_simd_t>(_mm512_cvtepi8_epi32(_mm512_castsi512_si128(tmp)));
         if constexpr (simd_traits<target_simd_t>::length == 8) // to epi64
@@ -228,7 +237,16 @@ constexpr target_simd_t upcast_unsigned_avx512(source_simd_t const & src)
     if constexpr (simd_traits<source_simd_t>::length == 64) // cast from epi8 ...
     {
         if constexpr (simd_traits<target_simd_t>::length == 32) // to epi16
+        {
+#    if defined(__AVX512BW__)
             return reinterpret_cast<target_simd_t>(_mm512_cvtepu8_epi16(_mm512_castsi512_si256(tmp)));
+#    else // The byte-to-word conversion needs AVX512BW.
+            target_simd_t dst{};
+            for (size_t i = 0; i < simd_traits<target_simd_t>::length; ++i)
+                dst[i] = static_cast<typename simd_traits<target_simd_t>::scalar_type>(src[i]);
+            return dst;
+#    endif
+        }
         if constexpr (simd_traits<target_simd_t>::length == 16) // to epi32
             return reinterpret_cast<target_simd_t>(_mm512_cvtepu8_epi32(_mm512_castsi512_si128(tmp)));
         if constexpr (simd_traits<target_simd_t>::length == 8) // to epi64
