@@ -22,4 +22,18 @@ namespace seqan::simd::detail
  */
 template <typename scalar_t, size_t length>
 using default_simd_backend = builtin_simd<scalar_t, length>;
+
+#if defined(__clang__)
+/*!\brief Forwards the default length of seqan::simd::detail::builtin_simd to the alias.
+ * \ingroup utility_simd
+ *
+ * \details
+ *
+ * GCC treats the alias as the same template as seqan::simd::detail::builtin_simd (CWG 1286), so the specialisation
+ * for builtin_simd is used and this one would be a redefinition. Clang treats the alias as a distinct template
+ * argument and would otherwise fall back to the primary template, i.e. a default length of 1.
+ */
+template <>
+inline constexpr auto default_simd_max_length<default_simd_backend> = default_simd_max_length<builtin_simd>;
+#endif
 } // namespace seqan::simd::detail

@@ -16,3 +16,11 @@ TEST(default_simd_backend, test)
     EXPECT_TRUE((std::is_same_v<seqan::simd::detail::default_simd_backend<int16_t, 8>,
                                 seqan::simd::detail::builtin_simd<int16_t, 8>>));
 }
+
+TEST(default_simd_backend, default_simd_max_length)
+{
+    EXPECT_EQ(seqan::simd::detail::default_simd_max_length<seqan::simd::detail::default_simd_backend>,
+              seqan::simd::detail::default_simd_max_length<seqan::simd::detail::builtin_simd>);
+    EXPECT_EQ((seqan::simd::detail::default_simd_length<int16_t, seqan::simd::detail::default_simd_backend>),
+              (seqan::simd::detail::default_simd_length<int16_t, seqan::simd::detail::builtin_simd>));
+}

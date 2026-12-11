@@ -132,6 +132,8 @@ TEST(builtin_simd, non_arithmetic_subscript_types)
 {
     EXPECT_FALSE((seqan::simd::detail::is_builtin_simd_v<std::array<void *, 2>>));
     EXPECT_FALSE((seqan::simd::simd_concept<std::array<void *, 2>>));
+    EXPECT_FALSE((seqan::simd::detail::is_builtin_simd_v<std::array<bool, 2>>));
+    EXPECT_FALSE((seqan::simd::simd_concept<std::array<bool, 2>>));
 }
 
 TEST(builtin_simd, is_native_builtin_simd)
@@ -141,6 +143,11 @@ TEST(builtin_simd, is_native_builtin_simd)
     EXPECT_FALSE((seqan::simd::detail::is_native_builtin_simd_v<std::array<int32_t, 16>>));
     EXPECT_EQ(seqan::simd::detail::is_native_builtin_simd_v<int32x4_t>,
               seqan::simd::detail::default_simd_max_length<seqan::simd::detail::builtin_simd> != 0);
+
+    // Vectors wider than the enabled instruction set are not native.
+    using int8x64_t = seqan::simd::detail::builtin_simd<int8_t, 64>::type;
+    EXPECT_EQ(seqan::simd::detail::is_native_builtin_simd_v<int8x64_t>,
+              seqan::simd::detail::default_simd_max_length<seqan::simd::detail::builtin_simd> == 64);
 }
 
 TEST(builtin_simd, simd_traits)
