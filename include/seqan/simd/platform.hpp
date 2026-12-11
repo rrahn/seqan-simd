@@ -35,3 +35,12 @@
 //!\brief The full version of seqan-simd as a single integer, e.g. 1.2.3 becomes 10203.
 #define SEQAN_SIMD_VERSION                                                                                             \
     (SEQAN_SIMD_VERSION_MAJOR * 10000 + SEQAN_SIMD_VERSION_MINOR * 100 + SEQAN_SIMD_VERSION_PATCH)
+
+// ============================================================================
+//  Documentation
+// ============================================================================
+
+//!\brief Expands to its argument only when generating documentation, otherwise to nothing.
+#ifndef SEQAN_SIMD_DOXYGEN_ONLY
+#    define SEQAN_SIMD_DOXYGEN_ONLY(x)
+#endif
