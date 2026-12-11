@@ -167,7 +167,7 @@ template <typename builtin_simd_t>
     requires is_builtin_simd_v<builtin_simd_t>
 struct is_native_builtin_simd<builtin_simd_t> :
     std::bool_constant<(default_simd_max_length<builtin_simd> != 0) && (sizeof(builtin_simd_t) >= 16)
-                       && (sizeof(builtin_simd_t) <= 64)>
+                       && (sizeof(builtin_simd_t) <= default_simd_max_length<builtin_simd>)>
 {};
 //!\endcond
 

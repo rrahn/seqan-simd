@@ -12,6 +12,8 @@
 #include <array>
 #include <cassert>
 #include <concepts>
+#include <cstddef>
+#include <cstring>
 #include <utility>
 
 #include <seqan/simd/concept.hpp>
@@ -340,8 +342,16 @@ constexpr simd_t load(void const * mem_addr)
     assert(mem_addr != nullptr);
     simd_t tmp{};
 
+    using scalar_t = typename simd_traits<simd_t>::scalar_type;
+    auto const * bytes = static_cast<std::byte const *>(mem_addr);
+
+    // memcpy: mem_addr does not need to be aligned for scalar_t.
     for (size_t i = 0; i < simd_traits<simd_t>::length; ++i)
-        tmp[i] = *(static_cast<typename simd_traits<simd_t>::scalar_type const *>(mem_addr) + i);
+    {
+        scalar_t value;
+        std::memcpy(&value, bytes + i * sizeof(scalar_t), sizeof(scalar_t));
+        tmp[i] = value;
+    }
 
     return tmp;
 }
@@ -381,8 +391,14 @@ constexpr void store(void * mem_addr, simd_t const & simd_vec)
     assert(mem_addr != nullptr);
     using scalar_t = typename simd_traits<simd_t>::scalar_type;
 
+    auto * bytes = static_cast<std::byte *>(mem_addr);
+
+    // memcpy: mem_addr does not need to be aligned for scalar_t.
     for (size_t i = 0; i < simd_traits<simd_t>::length; ++i)
-        *(static_cast<scalar_t *>(mem_addr) + i) = simd_vec[i];
+    {
+        scalar_t const value = simd_vec[i];
+        std::memcpy(bytes + i * sizeof(scalar_t), &value, sizeof(scalar_t));
+    }
 }
 
 //!\cond

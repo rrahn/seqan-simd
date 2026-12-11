@@ -2,8 +2,15 @@
 // SPDX-FileCopyrightText: 2016-2026 Knut Reinert & MPI für molekulare Genetik
 // SPDX-License-Identifier: BSD-3-Clause
 
+// load_store_wider_than_native passes vectors wider than the enabled ISA by value; that only changes the ABI across
+// translation units, so the warning is irrelevant here.
+#pragma GCC diagnostic ignored "-Wpsabi"
+
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
+#include <cstring>
 #include <iostream>
 #include <numeric>
 
@@ -98,6 +105,38 @@ TYPED_TEST(simd_algorithm_memory, store)
 
     for (size_t i = 0; i < length; ++i)
         EXPECT_EQ(static_cast<size_t>(out_memory[i]), i);
+}
+
+TEST(simd_algorithm, load_store_wider_than_native)
+{
+    using simd_t = seqan::simd::simd_type_t<int8_t, 64>;
+
+    std::array<int8_t, 64> memory{};
+    std::iota(memory.begin(), memory.end(), 0);
+    SIMD_EQ(seqan::simd::load<simd_t>(memory.data()), seqan::simd::iota<simd_t>(0));
+
+    std::array<int8_t, 64> out_memory{};
+    seqan::simd::store(out_memory.data(), seqan::simd::iota<simd_t>(0));
+    EXPECT_EQ(out_memory, memory);
+}
+
+TEST(simd_algorithm, load_store_unaligned)
+{
+    using simd_t = seqan::simd::simd_type_t<int32_t>;
+    constexpr size_t length = seqan::simd::simd_traits<simd_t>::length;
+
+    alignas(64) std::array<std::byte, length * sizeof(int32_t) + 1> buffer{};
+    std::byte * unaligned = buffer.data() + 1;
+    for (size_t i = 0; i < length; ++i)
+    {
+        int32_t const value = static_cast<int32_t>(i + 3);
+        std::memcpy(unaligned + i * sizeof(int32_t), &value, sizeof(int32_t));
+    }
+    SIMD_EQ(seqan::simd::load<simd_t>(unaligned), seqan::simd::iota<simd_t>(3));
+
+    std::array<std::byte, length * sizeof(int32_t) + 1> out_buffer{};
+    seqan::simd::store(out_buffer.data() + 1, seqan::simd::iota<simd_t>(3));
+    EXPECT_EQ(out_buffer, buffer);
 }
 
 //-----------------------------------------------------------------------------
