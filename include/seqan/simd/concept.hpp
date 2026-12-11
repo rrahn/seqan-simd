@@ -12,6 +12,7 @@
 #include <concepts>
 #include <cstddef>
 #include <type_traits>
+#include <utility>
 
 #include <seqan/simd/simd_traits.hpp>
 
@@ -117,7 +118,8 @@ concept simd_index = simd::simd_concept<t> && requires () {
  *  * the vector type models seqan::simd::simd_concept, i.e. seqan::simd::simd_traits is specialised for it,
  *    with `scalar_type` being `scalar_t` and `length` being `length`,
  *  * the vector type is std::semiregular, value-initialisation (`type{}`) yields all zeros, it can be
- *    brace-initialised from up to `length` scalars and `operator[]` returns an assignable reference.
+ *    brace-initialised from up to `length` scalars, `operator[]` returns an assignable reference and indexing a const
+ *    vector yields a value convertible to the scalar type.
  *    The generic algorithms in `<seqan/simd/algorithm.hpp>` rely only on these operations.
  *
  * Optionally, a backend specialises seqan::simd::detail::default_simd_max_length with the number of bytes of its
@@ -125,6 +127,16 @@ concept simd_index = simd::simd_concept<t> && requires () {
  *
  * See `docs/backends.md` for how to add a backend.
  */
+namespace detail
+{
+//!\brief Whether `vector_t` can be brace-initialised from `sizeof...(idx)` values of `scalar_t`.
+template <typename vector_t, typename scalar_t, size_t... idx>
+constexpr bool brace_initialisable_from_n(std::index_sequence<idx...>) noexcept
+{
+    return requires (scalar_t scalar) { vector_t{((void)idx, scalar)...}; };
+}
+} // namespace detail
+
 //!\cond
 template <template <typename, size_t> typename backend_t, typename scalar_t, size_t length>
 concept simd_backend =
@@ -132,9 +144,13 @@ concept simd_backend =
     && std::semiregular<typename backend_t<scalar_t, length>::type>
     && std::same_as<typename simd_traits<typename backend_t<scalar_t, length>::type>::scalar_type, scalar_t>
     && (simd_traits<typename backend_t<scalar_t, length>::type>::length == length)
-    && requires (typename backend_t<scalar_t, length>::type vector, scalar_t scalar) {
-           { typename backend_t<scalar_t, length>::type{scalar} };
+    && detail::brace_initialisable_from_n<typename backend_t<scalar_t, length>::type, scalar_t>(
+        std::make_index_sequence<length>{})
+    && requires (typename backend_t<scalar_t, length>::type vector,
+                 typename backend_t<scalar_t, length>::type const const_vector,
+                 scalar_t scalar) {
            { vector[0] = scalar };
+           { const_vector[0] } -> std::convertible_to<scalar_t>;
        };
 //!\endcond
 

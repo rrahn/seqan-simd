@@ -11,6 +11,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <type_traits>
 
 #include <seqan/simd/detail/default_simd_length.hpp>
@@ -56,6 +57,26 @@ struct scalar_vector
     }
 
     //!\name Arithmetic operators
+
+    /*!\brief Applies `op` with wrap-around semantics for integral types.
+     *
+     * Integral values are promoted to an unsigned type of at least the width of `unsigned`, so that neither integer
+     * promotion to `int` nor signed overflow can cause undefined behaviour. The result is converted back modulo
+     * 2^N, which matches the builtin vector types.
+     */
+    template <typename op_t>
+    static constexpr scalar_t wrapping(scalar_t const a, scalar_t const b, op_t op) noexcept
+    {
+        if constexpr (std::is_integral_v<scalar_t>)
+        {
+            using unsigned_t = std::make_unsigned_t<std::common_type_t<scalar_t, unsigned>>;
+            return static_cast<scalar_t>(op(static_cast<unsigned_t>(a), static_cast<unsigned_t>(b)));
+        }
+        else
+        {
+            return static_cast<scalar_t>(op(a, b));
+        }
+    }
     //!\{
     constexpr friend scalar_vector operator+(scalar_vector lhs, scalar_vector const & rhs) noexcept
     {
@@ -82,7 +103,7 @@ struct scalar_vector
         return apply(rhs,
                      [](scalar_t a, scalar_t b)
                      {
-                         return a + b;
+                         return wrapping(a, b, std::plus<>{});
                      });
     }
 
@@ -91,7 +112,7 @@ struct scalar_vector
         return apply(rhs,
                      [](scalar_t a, scalar_t b)
                      {
-                         return a - b;
+                         return wrapping(a, b, std::minus<>{});
                      });
     }
 
@@ -100,7 +121,7 @@ struct scalar_vector
         return apply(rhs,
                      [](scalar_t a, scalar_t b)
                      {
-                         return a * b;
+                         return wrapping(a, b, std::multiplies<>{});
                      });
     }
 

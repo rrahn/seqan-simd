@@ -34,7 +34,8 @@ The requirements are checked by the concept `seqan::simd::simd_backend<backend, 
 3. `vector_t` models `seqan::simd::simd_concept`: the arithmetic operators `+ - * /`, the comparison operators returning
    `mask_type`, and `operator[]`.
 4. `vector_t` is `std::semiregular`, value-initialisation yields zeros, it is brace-initialisable from up to `length`
-   scalars (missing values are zero), and `operator[]` returns an assignable reference.
+   scalars (missing values are zero), `operator[]` returns an assignable reference, and indexing a const vector
+   yields a value convertible to `scalar_t`. The concept checks brace initialisation from exactly `length` scalars.
 
 The generic implementations in `<seqan/simd/algorithm.hpp>` (`fill`, `iota`, `load`, `store`, `transpose`,
 `upcast`, `extract_*`) use only these operations, so every backend gets them. The ISA-specific fast paths are only

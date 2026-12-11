@@ -5,7 +5,9 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <type_traits>
+#include <utility>
 
 #include <seqan/simd/algorithm.hpp>
 #include <seqan/simd/concept.hpp>
@@ -17,6 +19,12 @@ namespace
 {
 
 using int16x8_t = seqan::simd::simd_type_t<int16_t, 8, seqan::simd::scalar_backend>;
+
+struct single_scalar_constructible
+{
+    explicit single_scalar_constructible(int16_t)
+    {}
+};
 
 template <typename scalar_t, size_t length>
 struct no_traits_backend
@@ -32,6 +40,15 @@ TEST(scalar_backend, models_simd_backend)
     EXPECT_TRUE((seqan::simd::simd_backend<seqan::simd::scalar_backend, uint8_t, 1>));
     EXPECT_TRUE((seqan::simd::simd_backend<seqan::simd::detail::default_simd_backend, int16_t, 8>));
     EXPECT_FALSE((seqan::simd::simd_backend<no_traits_backend, int16_t, 8>));
+}
+
+TEST(scalar_backend, full_width_brace_initialisation)
+{
+    using seqan::simd::detail::brace_initialisable_from_n;
+
+    EXPECT_TRUE((brace_initialisable_from_n<int16x8_t, int16_t>(std::make_index_sequence<8>{})));
+    EXPECT_TRUE((brace_initialisable_from_n<single_scalar_constructible, int16_t>(std::make_index_sequence<1>{})));
+    EXPECT_FALSE((brace_initialisable_from_n<single_scalar_constructible, int16_t>(std::make_index_sequence<8>{})));
 }
 
 TEST(scalar_backend, explicit_selection)
@@ -81,4 +98,23 @@ TEST(scalar_backend, comparison_returns_mask)
     SIMD_EQ(a == b, (mask_t{-1, 0, 0, -1}));
     SIMD_EQ(a < b, (mask_t{0, 0, -1, 0}));
     SIMD_EQ(a >= b, (mask_t{-1, -1, 0, -1}));
+}
+
+TEST(scalar_backend, integral_arithmetic_wraps_around)
+{
+    using uint16x2_t = seqan::simd::simd_type_t<uint16_t, 2, seqan::simd::scalar_backend>;
+    using int32x2_t = seqan::simd::simd_type_t<int32_t, 2, seqan::simd::scalar_backend>;
+    constexpr int32_t max = std::numeric_limits<int32_t>::max();
+    constexpr int32_t min = std::numeric_limits<int32_t>::min();
+
+    // Constant evaluation rejects signed overflow, so these fail to compile if the arithmetic is not wrapping.
+    constexpr uint16x2_t product = uint16x2_t{65535, 65535} * uint16x2_t{65535, 2};
+    constexpr int32x2_t sum = int32x2_t{max, min} + int32x2_t{1, -1};
+    constexpr int32x2_t difference = int32x2_t{min, max} - int32x2_t{1, -1};
+    constexpr int32x2_t square = int32x2_t{max, min} * int32x2_t{max, min};
+
+    SIMD_EQ(product, (uint16x2_t{1, 65534}));
+    SIMD_EQ(sum, (int32x2_t{min, max}));
+    SIMD_EQ(difference, (int32x2_t{max, min}));
+    SIMD_EQ(square, (int32x2_t{1, 0}));
 }
