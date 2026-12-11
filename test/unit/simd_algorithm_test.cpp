@@ -163,7 +163,7 @@ TYPED_TEST(simd_algorithm_extract, extract_eighth)
 
 TEST(simd_algorithm, extract_from_shorter_vector_returns_source)
 {
-    using int8x1_t = seqan::simd::simd_type_t<int8_t, 1>;
+    using int8x1_t = seqan::simd::test::simd_type_t<int8_t, 1>;
     int8x1_t vec{7};
 
     EXPECT_EQ(seqan::simd::detail::extract_half<1>(vec)[0], 7);
@@ -256,8 +256,8 @@ TYPED_TEST(simd_algorithm_upcast, unsigned)
 
 TEST(simd_algorithm, upcast_into_narrower_vector)
 {
-    using int8x16_t = seqan::simd::simd_type_t<int8_t, 16>;
-    using int16x4_t = seqan::simd::simd_type_t<int16_t, 4>;
+    using int8x16_t = seqan::simd::test::simd_type_t<int8_t, 16>;
+    using int16x4_t = seqan::simd::test::simd_type_t<int16_t, 4>;
 
     int8x16_t src = seqan::simd::iota<int8x16_t>(-2);
     int16x4_t dst = seqan::simd::upcast<int16x4_t>(src);
