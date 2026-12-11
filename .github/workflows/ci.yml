@@ -1,0 +1,115 @@
+# SPDX-FileCopyrightText: 2026 René Rahn
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash -Eeuxo pipefail {0}
+
+env:
+  CMAKE_GENERATOR: Ninja
+  CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check C++ formatting
+        run: |
+          pip install --user clang-format==21.1.8
+          git ls-files '*.hpp' '*.cpp' | xargs clang-format --style=file --dry-run --Werror
+
+      - name: Check CMake formatting
+        run: |
+          pip install --user "cmakelang[YAML]==0.6.13"
+          git ls-files 'CMakeLists.txt' '*/CMakeLists.txt' '*.cmake' ':!cmake/CPM.cmake' \
+            | xargs cmake-format --config-files .cmake-format.yaml --check
+
+  unit:
+    name: ${{ matrix.compiler }} C++${{ matrix.std }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, arm64]
+        compiler: [gcc-12, gcc-13, gcc-14, gcc-15, clang-17, clang-18, clang-19, clang-20, clang-21]
+        std: [20, 23]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install compiler
+        run: |
+          sudo apt-get install -y --no-install-recommends ninja-build
+          .github/scripts/install_compiler.sh ${{ matrix.compiler }}
+
+      - name: Cache CPM packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CPM_SOURCE_CACHE }}
+          key: cpm-${{ hashFiles('cmake/package-lock.cmake') }}
+
+      - name: Configure
+        run: |
+          $CXX --version
+          cmake --version
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.std }}
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --no-tests=error -j
+
+  consumer:
+    name: Consumer (${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [CPM, FIND_PACKAGE]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install compiler
+        run: |
+          sudo apt-get install -y --no-install-recommends ninja-build
+          .github/scripts/install_compiler.sh gcc-14
+
+      - name: Install seqan-simd
+        if: matrix.mode == 'FIND_PACKAGE'
+        run: |
+          cmake -B build-install -DSEQAN_SIMD_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/install"
+          cmake --install build-install
+
+      - name: Configure consumer
+        run: |
+          cmake -S test/consumer -B build-consumer -DCMAKE_BUILD_TYPE=Release \
+                -DSEQAN_SIMD_CONSUMER_MODE=${{ matrix.mode }} -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/install"
+
+      - name: Build and run consumer
+        run: |
+          cmake --build build-consumer
+          ctest --test-dir build-consumer --output-on-failure --no-tests=error
