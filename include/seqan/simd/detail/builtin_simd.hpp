@@ -82,10 +82,12 @@ template <typename builtin_simd_t>
 //!\cond
 // NOTE: gcc throws a compile time error if builtin_simd_t is a pointer of an incomplete type. To tackle this we
 // short-circuit the requires with is_pointer_v. See builtin_simd_test.cpp for a test case for this.
-// Non-arithmetic elements are rejected before builtin_simd is instantiated with them, which would be a hard error.
+// Non-arithmetic and bool elements are rejected before builtin_simd is instantiated with them, which would be a hard
+// error.
     requires (!std::is_pointer_v<std::decay_t<builtin_simd_t>>) && requires (builtin_simd_t simd) {
         { simd[0] };
     } && std::is_arithmetic_v<std::remove_cvref_t<decltype(std::declval<builtin_simd_t>()[0])>>
+             && (!std::is_same_v<std::remove_cvref_t<decltype(std::declval<builtin_simd_t>()[0])>, bool>)
 //!\endcond
 struct builtin_simd_traits_helper<builtin_simd_t>
 {

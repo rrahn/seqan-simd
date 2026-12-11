@@ -10,6 +10,7 @@
 #pragma once
 
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <limits>
 #include <memory>
@@ -32,8 +33,8 @@ namespace seqan::simd
  * starts at a memory offset equal to some multiple of the word size. More formally, a memory address `a`, is said to
  * be `n`-byte aligned when `n` is a power of two and `a` is a multiple of `n` bytes.
  *
- * If the specified `alignment` is not supported (e.g. alignments that are not a power of two) by the
- * used allocation method a std::bad_alloc exception will be thrown. For requested alignments larger than
+ * The alignment must be a power of two, otherwise the program is ill-formed. If the specified `alignment` is not
+ * supported by the used allocation method a std::bad_alloc exception will be thrown. For requested alignments larger than
  * `__STDCPP_DEFAULT_NEW_ALIGNMENT__`, also called new-extended alignments, the storage will have the alignment
  * specified by the value `alignment`. Otherwise, the storage is aligned for any object that does not have new-extended
  * alignment, e.g. `int` or `double`, and is of the requested size.
@@ -70,6 +71,8 @@ namespace seqan::simd
 template <typename value_t, size_t alignment_v = __STDCPP_DEFAULT_NEW_ALIGNMENT__>
 class aligned_allocator
 {
+    static_assert(std::has_single_bit(alignment_v), "The alignment must be a power of two.");
+
 public:
     //!\brief The requested memory-alignment of the allocation.
     static constexpr size_t alignment = alignment_v;
