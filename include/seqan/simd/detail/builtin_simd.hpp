@@ -82,9 +82,10 @@ template <typename builtin_simd_t>
 //!\cond
 // NOTE: gcc throws a compile time error if builtin_simd_t is a pointer of an incomplete type. To tackle this we
 // short-circuit the requires with is_pointer_v. See builtin_simd_test.cpp for a test case for this.
+// Non-arithmetic elements are rejected before builtin_simd is instantiated with them, which would be a hard error.
     requires (!std::is_pointer_v<std::decay_t<builtin_simd_t>>) && requires (builtin_simd_t simd) {
         { simd[0] };
-    }
+    } && std::is_arithmetic_v<std::remove_cvref_t<decltype(std::declval<builtin_simd_t>()[0])>>
 //!\endcond
 struct builtin_simd_traits_helper<builtin_simd_t>
 {
@@ -149,21 +150,24 @@ inline constexpr auto default_simd_max_length<builtin_simd> = []()
  *
  * \details
  *
- * A builtin simd type is native if the following conditions are true:
+ * A type is a native builtin simd type if the following conditions are true:
+ * * it is a builtin simd type (seqan::simd::detail::is_builtin_simd_v),
  * * the default simd max length is not equal to `0`.
  * * the max length of the simd type is at least 16 (SSE4)
  * * the max length of the simd type is at most 64 (AVX512)
  */
 template <typename builtin_simd_t>
-struct is_native_builtin_simd :
-    std::bool_constant<(default_simd_max_length<builtin_simd> != 0)
-                       && ((builtin_simd_traits_helper<builtin_simd_t>::length
-                            * sizeof(typename builtin_simd_traits_helper<builtin_simd_t>::scalar_type))
-                           >= 16)
-                       && ((builtin_simd_traits_helper<builtin_simd_t>::length
-                            * sizeof(typename builtin_simd_traits_helper<builtin_simd_t>::scalar_type))
-                           <= 64)>
+struct is_native_builtin_simd : std::false_type
 {};
+
+//!\cond
+template <typename builtin_simd_t>
+    requires is_builtin_simd_v<builtin_simd_t>
+struct is_native_builtin_simd<builtin_simd_t> :
+    std::bool_constant<(default_simd_max_length<builtin_simd> != 0) && (sizeof(builtin_simd_t) >= 16)
+                       && (sizeof(builtin_simd_t) <= 64)>
+{};
+//!\endcond
 
 /*!\brief Helper variable to test whether a type is a native simd builtin type.
  * \ingroup utility_simd
