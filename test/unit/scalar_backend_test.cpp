@@ -118,3 +118,11 @@ TEST(scalar_backend, integral_arithmetic_wraps_around)
     SIMD_EQ(difference, (int32x2_t{max, min}));
     SIMD_EQ(square, (int32x2_t{1, 0}));
 }
+
+TEST(scalar_backend, iota_floating_point)
+{
+    using floatx4_t = seqan::simd::simd_type_t<float, 4, seqan::simd::scalar_backend>;
+
+    constexpr floatx4_t result = seqan::simd::iota<floatx4_t>(0.5f);
+    SIMD_EQ(result, (floatx4_t{0.5f, 1.5f, 2.5f, 3.5f}));
+}

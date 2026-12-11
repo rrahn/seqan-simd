@@ -110,7 +110,7 @@ TYPED_TEST(simd_algorithm_memory, store)
 
 TEST(simd_algorithm, load_store_wider_than_native)
 {
-    using simd_t = seqan::simd::simd_type_t<int8_t, 64>;
+    using simd_t = seqan::simd::test::simd_type_t<int8_t, 64>;
 
     std::array<int8_t, 64> memory{};
     std::iota(memory.begin(), memory.end(), 0);
@@ -123,7 +123,7 @@ TEST(simd_algorithm, load_store_wider_than_native)
 
 TEST(simd_algorithm, load_store_unaligned)
 {
-    using simd_t = seqan::simd::simd_type_t<int32_t>;
+    using simd_t = seqan::simd::test::simd_type_t<int32_t>;
     constexpr size_t length = seqan::simd::simd_traits<simd_t>::length;
 
     alignas(64) std::array<std::byte, length * sizeof(int32_t) + 1> buffer{};

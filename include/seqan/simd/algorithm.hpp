@@ -36,10 +36,10 @@ constexpr simd_t fill_impl(typename simd_traits<simd_t>::scalar_type const scala
 
 //!\brief Helper function for seqan::simd::iota.
 //!\ingroup utility_simd
-template <simd::simd_concept simd_t, typename scalar_t, scalar_t... I>
-constexpr simd_t iota_impl(scalar_t const offset, std::integer_sequence<scalar_t, I...>)
+template <simd::simd_concept simd_t, typename scalar_t, size_t... I>
+constexpr simd_t iota_impl(scalar_t const offset, std::index_sequence<I...>)
 {
-    return simd_t{static_cast<scalar_t>(offset + I)...};
+    return simd_t{static_cast<scalar_t>(offset + static_cast<scalar_t>(I))...};
 }
 
 /*!\brief Helper function to extract a part of the given simd vector.
@@ -323,8 +323,7 @@ template <simd::simd_concept simd_t>
 constexpr simd_t iota(typename simd_traits<simd_t>::scalar_type const offset)
 {
     constexpr size_t length = simd_traits<simd_t>::length;
-    using scalar_type = typename simd_traits<simd_t>::scalar_type;
-    return detail::iota_impl<simd_t>(offset, std::make_integer_sequence<scalar_type, length>{});
+    return detail::iota_impl<simd_t>(offset, std::make_index_sequence<length>{});
 }
 
 /*!\brief Load simd_t size bits of integral data from memory.
