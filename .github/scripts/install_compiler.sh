@@ -15,7 +15,8 @@ sudo apt-get update
 
 case "${compiler}" in
     gcc-*)
-        if ! apt-cache show "g++-${version}" > /dev/null 2>&1; then
+        # apt treats unknown names containing '+' as regex, so match the exact package name.
+        if ! apt-cache show "g++-${version}" 2> /dev/null | grep -qx "Package: g++-${version}"; then
             sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
             sudo apt-get update
         fi
@@ -29,11 +30,11 @@ case "${compiler}" in
         # Add the apt.llvm.org repository directly; llvm.sh probes the server and fails on transient network errors.
         codename="$(lsb_release -cs)"
         wget -qO- --tries=5 https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc
-        echo "deb http://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-${version} main" |
+        echo "deb https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-${version} main" |
             sudo tee "/etc/apt/sources.list.d/llvm-${version}.list"
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends "clang-${version}" "libc++-${version}-dev" \
-            "libc++abi-${version}-dev"
+            "libc++abi-${version}-dev" "libunwind-${version}-dev"
         {
             echo "CC=clang-${version}"
             echo "CXX=clang++-${version}"
